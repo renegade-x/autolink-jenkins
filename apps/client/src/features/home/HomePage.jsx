@@ -70,7 +70,7 @@ function Hero() {
             Car rental from trusted dealerships
           </p>
           <h1 id="home-title" className="heading text-display-sm md:text-display">
-            The right car, the real price
+            The right car
           </h1>
           <p className="max-w-prose text-fg-muted">
             Compare cars from dealerships across Pakistan, self-drive or with a driver, and see the
