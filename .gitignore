@@ -34,3 +34,9 @@ Thumbs.db
 
 # Lighthouse reports (npm run lighthouse)
 /lighthouse/
+/Claude outputs/
+
+# CI reports (Jenkins lint and Selenium results)
+reports/
+.pytest_cache/
+__pycache__/

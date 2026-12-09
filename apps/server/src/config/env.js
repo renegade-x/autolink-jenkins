@@ -55,6 +55,9 @@ const envSchema = z
       .literal(APP_TIMEZONE, `APP_TIMEZONE must be ${APP_TIMEZONE} (business dates rely on it).`)
       .default(APP_TIMEZONE),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    // Plain-HTTP hosting without TLS (a lab server reached by IP). Turns off the HTTPS-only
+    // protections that would otherwise break the site: the CSP upgrade, HSTS and Secure cookies.
+    ALLOW_HTTP: z.enum(['true', 'false'], 'ALLOW_HTTP must be true or false.').default('false'),
   })
   .superRefine((env, ctx) => {
     // node-postgres lets sslmode in the URL override the ssl option, which would bypass DATABASE_SSL.
@@ -93,6 +96,7 @@ const envSchema = z
       }),
       // Production trusts no X-Forwarded-For unless told how many proxies there are (S2).
       trustProxy: env.TRUST_PROXY ?? (isProduction ? 0 : DEV_TRUST_PROXY),
+      allowHttp: env.ALLOW_HTTP === 'true',
       isProduction,
       isTest: env.NODE_ENV === 'test',
     };
@@ -135,6 +139,11 @@ export function loadEnv(source = process.env) {
 export function startupWarnings(env) {
   if (!env.isProduction) return [];
   const warnings = [];
+  if (env.allowHttp) {
+    warnings.push(
+      'ALLOW_HTTP=true: the site is served without HTTPS protections (no HSTS, no CSP upgrade, session cookie not Secure). Use it only on a test server.',
+    );
+  }
   if (env.TRUST_PROXY === undefined) {
     warnings.push(
       'TRUST_PROXY is not set, so X-Forwarded-For is ignored and rate limits use the address of whatever connects directly. Behind a proxy or load balancer, set TRUST_PROXY to the number of proxies.',

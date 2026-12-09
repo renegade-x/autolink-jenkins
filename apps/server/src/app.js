@@ -11,7 +11,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { httpLogger } from './middleware/httpLogger.js';
 import { notFound } from './middleware/notFound.js';
 import { requestId } from './middleware/requestId.js';
-import { heicFrameHeaders, securityHeaders } from './middleware/security.js';
+import { createSecurityHeaders, heicFrameHeaders } from './middleware/security.js';
 import { adminRouter } from './modules/admin/index.js';
 import { authRouter } from './modules/auth/index.js';
 import { bookingsRouter } from './modules/bookings/index.js';
@@ -93,7 +93,7 @@ export function createApp({ env = getEnv(), clientDist = CLIENT_DIST } = {}) {
 
   app.use(requestId);
   app.use(httpLogger);
-  app.use(securityHeaders);
+  app.use(createSecurityHeaders({ allowHttp: env.allowHttp }));
   app.use(compression());
   app.use(express.json({ limit: JSON_LIMIT }));
   app.use(cookieParser());

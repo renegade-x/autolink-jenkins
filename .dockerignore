@@ -1,0 +1,16 @@
+# Keep the image small and free of secrets: only what the Dockerfile copies is needed.
+.git
+.github
+node_modules
+**/node_modules
+.env
+.env.*
+uploads
+backups
+reports
+selenium-tests
+coverage
+docs
+lighthouse
+Jenkinsfile
+*.log

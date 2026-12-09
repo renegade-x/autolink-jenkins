@@ -4,19 +4,26 @@ import helmet from 'helmet';
  * Helmet defaults plus a CSP that allows only our own origin, with `blob:` and
  * `data:` images for upload previews (ARCHITECTURE 11). No third-party hosts:
  * fonts are self-hosted and there are no maps, analytics or CDNs.
+ * With `allowHttp` (ALLOW_HTTP=true, plain-HTTP test servers) the browser is not told
+ * to upgrade requests to HTTPS and no HSTS header is sent, so the site works without TLS.
+ * @param {{ allowHttp?: boolean }} [options]
  */
-export const securityHeaders = helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      imgSrc: ["'self'", 'blob:', 'data:'],
-      fontSrc: ["'self'"],
-      connectSrc: ["'self'"],
-      objectSrc: ["'none'"],
-      frameAncestors: ["'none'"],
+export function createSecurityHeaders({ allowHttp = false } = {}) {
+  return helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'blob:', 'data:'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        ...(allowHttp && { upgradeInsecureRequests: null }),
+      },
     },
-  },
-});
+    strictTransportSecurity: !allowHttp,
+  });
+}
 
 /**
  * Only for the HEIC converter frame (/heic/*). heic2any compiles code at runtime,

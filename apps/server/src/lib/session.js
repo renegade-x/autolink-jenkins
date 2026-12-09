@@ -55,7 +55,9 @@ export function verifySession(token) {
 }
 
 function cookieOptions() {
-  return { httpOnly: true, sameSite: 'lax', secure: getEnv().isProduction, path: '/' };
+  const env = getEnv();
+  // Secure cookies are never sent over plain HTTP, so ALLOW_HTTP servers need them off.
+  return { httpOnly: true, sameSite: 'lax', secure: env.isProduction && !env.allowHttp, path: '/' };
 }
 
 /**

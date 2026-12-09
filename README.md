@@ -89,6 +89,9 @@ autolink-pern/
 ├── packages/
 │   └── shared/        @autolink/shared: constants, schemas, pricing, status machine, dates, formatters
 ├── scripts/           Helper scripts (database reset, backups, load tests as they land)
+├── selenium-tests/    Selenium end-to-end tests and their Docker image (CI only)
+├── Dockerfile         Application image (API serving the built client on :4000)
+├── Jenkinsfile        CI/CD pipeline: lint, build, deploy, Selenium tests, email
 ├── eslint.config.js   Lint rules, including module boundaries
 ├── vitest.config.js   Runs every workspace's tests
 └── .env.example       All environment variables
@@ -187,6 +190,29 @@ The seed never runs in production, so set up a live server like this:
 3. Give the API a role that can only read and write rows (`DATABASE_URL`), and run `npm run db:migrate` as the schema owner (`MIGRATION_DATABASE_URL`). The SQL is in `db/roles.example.sql`.
 4. Put `UPLOAD_DIR` on a persistent volume. The server refuses to start if it cannot write there. Back it up along with the database (`npm run db:backup` copies both).
 5. Create the first admin with `npm run admin:create`.
+
+## CI/CD with Jenkins
+
+This copy of AutoLink is set up for a Jenkins pipeline (CSC336 Assignment 3) running on an AWS EC2 instance with Docker. Every push to `main` triggers it through a GitHub webhook.
+
+| Stage                          | What happens                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code Linting                   | `npm run format:check` and ESLint in a `node:24-slim` container; HTML report archived                                                        |
+| Code Build                     | `npm ci` and `npm run build` in a `node:24-slim` container; `apps/client/dist` archived                                                      |
+| Containerized Deployment       | Builds the `autolink-app` image, runs `postgres:16-alpine` (`autolink-db`) and the app (`autolink-app`, port 4000) on network `autolink-net` |
+| Containerized Selenium Testing | Builds `selenium-tests/Dockerfile` and runs five tests against the app; JUnit XML in `reports/report.xml`                                    |
+| Email Notification             | Sends build number, status and URL with `report.xml` attached, after every run                                                               |
+
+Jenkins needs the plugins Git, GitHub, Pipeline, Docker Pipeline, JUnit and Email Extension, and two **Secret text** credentials: `autolink-db-password` (letters and digits only) and `autolink-jwt-secret` (32+ characters). Email recipients are the **Default Recipients** of the Extended E-mail Notification settings.
+
+The EC2 server has no TLS certificate, so the app container runs with `ALLOW_HTTP=true`. It turns off the HTTPS-only protections (HSTS, the CSP upgrade to HTTPS and the `Secure` session cookie) that would otherwise leave the site blank over plain HTTP. Never set it on a server that has HTTPS.
+
+Run the Selenium tests by hand against a running app:
+
+```bash
+docker build -t autolink-selenium selenium-tests
+docker run --rm --network autolink-net -v "$PWD/reports:/reports" autolink-selenium
+```
 
 ## Testing
 
