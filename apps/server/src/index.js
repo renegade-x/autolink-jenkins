@@ -10,6 +10,7 @@ import { startExpiryJob } from './jobs/expireRequests.js';
 import { logger } from './lib/logger.js';
 import { assertUploadDirWritable } from './lib/storage.js';
 
+var unusedVariable = 1;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 function loadEnvOrExit() {
