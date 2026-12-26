@@ -1,0 +1,45 @@
+# AutoLink image for Kubernetes (Assignment 4). Unlike the Jenkins Dockerfile, it builds the
+# React client itself, so the machine that runs "docker build" needs no Node.js.
+
+# ---- Stage 1: build the React client -------------------------------------------------
+FROM node:24-slim AS client-build
+WORKDIR /build
+COPY package.json package-lock.json ./
+COPY apps/server/package.json apps/server/
+COPY apps/client/package.json apps/client/
+COPY packages/shared/package.json packages/shared/
+RUN npm ci --no-audit --no-fund
+COPY packages/shared packages/shared
+COPY apps/client apps/client
+RUN npm run build
+
+# ---- Stage 2: the running application ------------------------------------------------
+FROM node:24-slim
+ENV NODE_ENV=production \
+    PORT=4000 \
+    UPLOAD_DIR=/app/uploads
+WORKDIR /app
+
+# Production dependencies only, in their own layer so code changes reuse it.
+COPY package.json package-lock.json ./
+COPY apps/server/package.json apps/server/
+COPY apps/client/package.json apps/client/
+COPY packages/shared/package.json packages/shared/
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+
+# Server code, shared rules, migrations, the seed (for the seed Job) and the built client.
+COPY packages/shared packages/shared
+COPY apps/server/src apps/server/src
+COPY db/migrations db/migrations
+COPY db/seed db/seed
+COPY scripts scripts
+COPY --from=client-build /build/apps/client/dist apps/client/dist
+
+# Uploaded photos live on a volume; run as the unprivileged "node" user (uid 1000).
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+USER node
+EXPOSE 4000
+
+# Create or update the tables (node-pg-migrate locks, so replicas can start together),
+# then start the server.
+CMD ["sh", "-c", "node scripts/db-migrate.js up && exec node apps/server/src/index.js"]

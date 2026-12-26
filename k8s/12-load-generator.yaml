@@ -1,0 +1,28 @@
+# Load generator: 150 connections to the vehicle search API. Each run lasts 20 s and then
+# reconnects, so new web pods also get traffic. Scale to 0 to stop the load.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: autolink
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      containers:
+        - name: autocannon
+          image: node:24-slim
+          command:
+            - sh
+            - -c
+            - >-
+              npm install -g autocannon@9 &&
+              while true; do
+              autocannon -c 150 -d 20 "http://autolink-web/api/vehicles?limit=48";
+              done

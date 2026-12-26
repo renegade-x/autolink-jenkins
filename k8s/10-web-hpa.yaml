@@ -1,0 +1,26 @@
+# Horizontal Pod Autoscaler: 1 to 7 web replicas based on memory utilization.
+# Target 120% of the 128Mi request = about 154Mi average memory per pod.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autolink-web-hpa
+  namespace: autolink
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autolink-web
+  minReplicas: 1
+  maxReplicas: 7
+  metrics:
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 120
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 60 # default is 300 s; shortened so the lab shows it

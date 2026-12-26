@@ -1,0 +1,5 @@
+# Namespace that keeps every AutoLink object together (delete it to remove them all).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: autolink

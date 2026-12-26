@@ -1,0 +1,17 @@
+# PersistentVolume for uploaded car photos, shared by every web replica on the node.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: autolink-uploads-pv
+  labels:
+    app: autolink-web
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce # one node; all web pods run on the single Minikube node
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /data/autolink-uploads
+    type: DirectoryOrCreate

@@ -1,0 +1,82 @@
+# Web server: the AutoLink image (Express API + React client), several replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: autolink-web
+  namespace: autolink
+  labels:
+    app: autolink-web
+spec:
+  replicas: 2 # starting point; the HPA then keeps it between 1 and 7
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: autolink-web
+  template:
+    metadata:
+      labels:
+        app: autolink-web
+    spec:
+      initContainers:
+        # The photo folder on the node is created by root; the app runs as user 1000.
+        - name: fix-uploads-owner
+          image: busybox:1.37
+          command: ["sh", "-c", "chown -R 1000:1000 /uploads"]
+          volumeMounts:
+            - name: uploads
+              mountPath: /uploads
+      containers:
+        - name: web
+          image: autolink-app:k8s-v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 4000
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: autolink-secrets
+                  key: db-password
+            - name: DATABASE_URL # $(DB_PASSWORD) is filled in from the variable above
+              value: postgres://autolink:$(DB_PASSWORD)@postgres:5432/autolink
+            - name: DATABASE_SSL
+              value: disable
+            - name: DB_POOL_MAX # 7 replicas x 5 connections stays under PostgreSQL's 100
+              value: "5"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: autolink-secrets
+                  key: jwt-secret
+            - name: ALLOW_HTTP # reached over plain HTTP by IP, no TLS certificate
+              value: "true"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi # the HPA measures memory as a percentage of this
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /api/ready # answers only when the database is reachable
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 40
+            periodSeconds: 10
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads-pvc

@@ -1,0 +1,15 @@
+# Database Service: a stable name ("postgres") inside the cluster only (ClusterIP).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: autolink
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

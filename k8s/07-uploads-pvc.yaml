@@ -1,0 +1,14 @@
+# PersistentVolumeClaim for the photos; binds to autolink-uploads-pv.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads-pvc
+  namespace: autolink
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  volumeName: autolink-uploads-pv
+  resources:
+    requests:
+      storage: 1Gi

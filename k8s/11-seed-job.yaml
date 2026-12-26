@@ -1,0 +1,42 @@
+# One-off Job that fills the database with demo dealerships, cars, photos and bookings.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: autolink-seed
+  namespace: autolink
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: autolink-app:k8s-v1
+          imagePullPolicy: IfNotPresent
+          command: ["node", "scripts/k8s-seed.js"]
+          env:
+            - name: DB_HOST
+              value: postgres
+            - name: DB_USER
+              value: autolink
+            - name: DB_NAME
+              value: autolink
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: autolink-secrets
+                  key: db-password
+            - name: SEED_ADMIN_EMAIL
+              value: admin@autolink.test
+            - name: SEED_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: autolink-secrets
+                  key: admin-password
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads-pvc

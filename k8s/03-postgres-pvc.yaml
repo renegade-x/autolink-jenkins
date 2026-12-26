@@ -1,0 +1,14 @@
+# PersistentVolumeClaim: the database's request for storage; binds to autolink-postgres-pv.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: autolink
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  volumeName: autolink-postgres-pv
+  resources:
+    requests:
+      storage: 2Gi
