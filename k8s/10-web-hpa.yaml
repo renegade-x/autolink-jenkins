@@ -1,6 +1,6 @@
 # Horizontal Pod Autoscaler: 1 to 7 web replicas based on memory utilization.
-# Target 50% of the 128Mi request = 64Mi average memory per pod. Measured on the cluster:
-# an idle pod uses about 42-53Mi and a loaded one 81-89Mi, so 64Mi separates the two.
+# Target 60% of the 128Mi request = about 77Mi average memory per pod. Measured on the 2-CPU
+# cluster: a pod uses about 40Mi when idle and 110-130Mi under load.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -19,7 +19,7 @@ spec:
         name: memory
         target:
           type: Utilization
-          averageUtilization: 50
+          averageUtilization: 60
   behavior:
     scaleUp:
       stabilizationWindowSeconds: 0

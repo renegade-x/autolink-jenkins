@@ -1,5 +1,7 @@
-# Load generator: 300 connections to the vehicle search API. Each run lasts 20 s and then
-# reconnects, so new web pods also get traffic. Scale to 0 to stop the load.
+# Load generator: 200 connections downloading the site's main JavaScript bundle, as new
+# visitors do. This works the web pods (compression and send buffers use memory), while the
+# search API mostly loads PostgreSQL. Each run lasts 20 s and then reconnects, so new web
+# pods also get traffic. Scale to 1 to start the load and to 0 to stop it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,6 +25,8 @@ spec:
             - -c
             - >-
               npm install -g autocannon@9 &&
+              BUNDLE=$(node -e "fetch('http://autolink-web/').then(r => r.text())
+              .then(t => console.log(t.match(/\/assets\/index-[^.]*[.]js/)[0]))") &&
               while true; do
-              autocannon -c 300 -d 20 "http://autolink-web/api/vehicles?limit=48";
+              autocannon -c 200 -d 20 "http://autolink-web$BUNDLE";
               done
